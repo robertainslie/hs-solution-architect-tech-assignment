@@ -8,8 +8,17 @@ const app = express();
 const PORT = 3001;
 
 // Middleware
-app.use(cors());
+app.use(cors()); // Allow all origins for this assessment
 app.use(express.json());
+
+// Request logging middleware
+app.use((req, res, next) => {
+  console.log(`\n📨 ${req.method} ${req.originalUrl}`);
+  if (['POST', 'PUT', 'PATCH'].includes(req.method)) {
+    console.log('📦 Body:', JSON.stringify(req.body, null, 2));
+  }
+  next();
+});
 
 // Serve static files from public directory (for easy frontend development)
 app.use(express.static(path.join(__dirname, 'public')));
@@ -27,9 +36,9 @@ if (!HUBSPOT_TOKEN) {
 
 // Health check endpoint
 app.get('/health', (req, res) => {
-  res.json({ 
-    status: 'Server is running', 
-    timestamp: new Date().toISOString() 
+  res.json({
+    status: 'Server is running',
+    timestamp: new Date().toISOString()
   });
 });
 
@@ -76,10 +85,12 @@ app.post('/api/contacts', async (req, res) => {
     );
     res.json(response.data);
   } catch (error) {
-    console.error('Error creating contact:', error.response?.data || error.message);
+    const errorDetails = error.response?.data || error.message;
+    console.error('❌ Error creating contact:', JSON.stringify(errorDetails, null, 2));
+
     res.status(error.response?.status || 500).json({
       error: 'Failed to create contact',
-      details: error.response?.data || error.message
+      details: errorDetails
     });
   }
 });
@@ -114,7 +125,7 @@ app.get('/api/deals', async (req, res) => {
 app.post('/api/deals', async (req, res) => {
   try {
     const { dealProperties, contactId } = req.body;
-    
+
     // Create the deal with association to contact
     const dealResponse = await axios.post(
       `${HUBSPOT_API_BASE}/crm/v3/objects/deals`,
@@ -135,7 +146,7 @@ app.post('/api/deals', async (req, res) => {
         }
       }
     );
-    
+
     res.json(dealResponse.data);
   } catch (error) {
     console.error('Error creating deal:', error.response?.data || error.message);
@@ -150,7 +161,7 @@ app.post('/api/deals', async (req, res) => {
 app.get('/api/contacts/:contactId/deals', async (req, res) => {
   try {
     const { contactId } = req.params;
-    
+
     // First, get the deal associations for this contact
     const associationsResponse = await axios.get(
       `${HUBSPOT_API_BASE}/crm/v3/objects/contacts/${contactId}/associations/deals`,
@@ -161,11 +172,11 @@ app.get('/api/contacts/:contactId/deals', async (req, res) => {
         }
       }
     );
-    
+
     // If there are associated deals, fetch their full details
     if (associationsResponse.data.results && associationsResponse.data.results.length > 0) {
       const dealIds = associationsResponse.data.results.map(r => r.id);
-      
+
       const dealsResponse = await axios.post(
         `${HUBSPOT_API_BASE}/crm/v3/objects/deals/batch/read`,
         {
@@ -179,7 +190,7 @@ app.get('/api/contacts/:contactId/deals', async (req, res) => {
           }
         }
       );
-      
+
       res.json(dealsResponse.data);
     } else {
       res.json({ results: [] });
@@ -189,6 +200,49 @@ app.get('/api/contacts/:contactId/deals', async (req, res) => {
     res.status(error.response?.status || 500).json({
       error: 'Failed to fetch deals for contact',
       details: error.response?.data || error.message
+    });
+  }
+});
+
+const OpenAI = require('openai');
+
+// Initialize OpenAI
+const openai = new OpenAI({
+  apiKey: process.env.OPENAI_API_KEY, // This is the default and can be omitted
+});
+
+// POST endpoint - Generate AI content
+app.post('/api/ai/generate', async (req, res) => {
+  try {
+    const { prompt, context } = req.body;
+
+    if (!prompt) {
+      return res.status(400).json({ error: 'Prompt is required' });
+    }
+
+    // Construct the system message based on context
+    const systemMessage = `You are a helpful assistant for Breezy, a smart home technology company. 
+    Context: ${JSON.stringify(context || {})}
+    Your goal is to assist the marketing and sales team. Keep responses professional yet friendly (Breezy brand voice).`;
+
+    const completion = await openai.chat.completions.create({
+      messages: [
+        { role: "system", content: systemMessage },
+        { role: "user", content: prompt }
+      ],
+      model: "gpt-3.5-turbo",
+    });
+
+    res.json({
+      result: completion.choices[0].message.content,
+      usage: completion.usage
+    });
+
+  } catch (error) {
+    console.error('Error generating AI content:', error);
+    res.status(500).json({
+      error: 'Failed to generate AI content',
+      details: error.message
     });
   }
 });
@@ -206,7 +260,7 @@ const server = app.listen(PORT, () => {
 // Graceful shutdown handling
 const gracefulShutdown = (signal) => {
   console.log(`\n⚠️  Received ${signal}, closing server gracefully...`);
-  
+
   server.close(() => {
     console.log('✅ Server closed successfully');
     console.log('👋 Goodbye!\n');

@@ -1,397 +1,123 @@
-# HubSpot Integration Backend - Breezy Technical Assessment
+# Breezy HubSpot Integration POC
 
-This is a backend server for the HubSpot Solutions Architect Technical Assessment. It provides a proxy layer between your frontend application and the HubSpot CRM API.
+This is a proof-of-concept (POC) application meant to demonstrate how **Breezy** (Smart Home Technology) can integrate their e-commerce and subscription platform with HubSpot.
 
-## Overview
+## 🚀 Setup Instructions
 
-This Express.js server handles authentication and proxies requests to the HubSpot API. You'll build a frontend application that calls these endpoints to demonstrate how Breezy (a smart home technology company) would integrate their platform with HubSpot.
+### Prerequisites
+- Node.js (v14+)
+- HubSpot Portal (Free or Paid) with a Private App Token
+- OpenAI API Key
 
-## Prerequisites
+### Installation
 
-- Node.js (v14 or higher)
-- npm or yarn
-- A free HubSpot account
-- HubSpot Private App access token
+1.  **Clone the Repository**
+    ```bash
+    git clone <repository-url>
+    cd hs-solution-architect-tech-assignment
+    ```
 
-## Setup Instructions
+2.  **Backend Setup**
+    - Install dependencies:
+      ```bash
+      npm install
+      ```
+    - Create `.env` file based on `.env.example`:
+      ```
+      HUBSPOT_ACCESS_TOKEN=your_hubspot_token
+      OPENAI_API_KEY=your_openai_key
+      ```
+    - Start the backend server:
+      ```bash
+      npm run dev
+      ```
+      (Server runs on `http://localhost:3001` and watches for changes)
 
-### 1. Install Dependencies
+3.  **Frontend Setup**
+    - Open a new terminal and navigate to `client`:
+      ```bash
+      cd client
+      ```
+    - Install dependencies:
+      ```bash
+      npm install
+      ```
+    - Start the frontend development server:
+      ```bash
+      npm run dev
+      ```
+      (Frontend typically runs on `http://localhost:5173`)
 
-```bash
-npm install
-```
+### How to Test
+1.  Navigate to the Frontend URL.
+2.  **Customers**: Go to the "Customers" tab. Click "New Customer" to simulate a Thermostat purchase. Verify the data appears in the list (pulled from HubSpot).
+3.  **Subscriptions**: Select a customer in the "Subscriptions" tab. Click "Add Subscription" to simulate an upgrade to "Breezy Premium".
+4.  **AI Assistant**: Go to the "Intelligence" tab. Select a customer and a context (e.g., "Welcome Email") to generate a personalized email draft using GPT-3.5.
 
-### 2. Get Your HubSpot Access Token
+## 📋 Project Overview
 
-1. Sign up for a [free HubSpot account](https://offers.hubspot.com/free-trial)
-2. Navigate to **Development** → **Legacy Apps**
-3. Click **Create a private app**
-4. Give it a name (e.g., "SA Assessment App")
-5. Go to the **Scopes** tab and enable:
-   - `crm.objects.contacts.read`
-   - `crm.objects.contacts.write`
-   - `crm.objects.deals.read`
-   - `crm.objects.deals.write`
-6. Click **Create app** and copy your access token
+This POC simulates the **Breezy Admin Panel** used by support and sales teams. It demonstrates:
+- **Bi-directional Sync**: Creating Contacts and Deals in HubSpot via standard APIs.
+- **Data Association**: Automatically associating new Subscription Deals with existing Contacts.
+- **AI Enhancement**: Using customer data context to generate personalized communication, reducing manual effort for the marketing team.
 
-### 3. Configure Environment Variables
+## 🧠 AI Usage Documentation
 
-```bash
-cp .env.example .env
-```
+### Tools Used
+- **Google Gemini (via Antigravity)**: Used for planning, code generation (React components, API logic), and debugging npm/environment issues.
+- **OpenAI API (GPT-3.5 Turbo)**: Integrated into the application logic to power the "AI Assistant" feature.
 
-Edit `.env` and add your HubSpot token:
+### Application of AI
+- **Code Generation**: Scaffolding the entire React + Vite + Tailwind project structure.
+- **Data Modeling**: generating the ERD structure and logic explanations.
+- **Feature Logic**: The "AI Assistant" in the app takes structured JSON data (Customer Name, Product) and turns it into natural language emails.
 
-```
-HUBSPOT_ACCESS_TOKEN=pat-na1-your-token-here
-```
+### Insights
+- AI allowed for rapid prototyping of the UI, creating a "Premium" look with glassmorphism and gradients in minutes rather than hours.
+- Integrating the OpenAI SDK on the backend (proxied from frontend) effectively secures the API key while keeping the frontend simple.
 
-### 4. Start the Server
+## 🏗️ HubSpot Data Architecture
 
-**For development (with hot-reloading):**
+### Entity Relationship Diagram (ERD)
 
-```bash
-npm run dev
-```
+The recommended data model for Breezy leverages HubSpot's standard objects to represent their hybrid Hardware + SaaS business model.
 
-This will automatically restart the server when you make changes to `server.js`.
-
-**For production:**
-
-```bash
-npm start
-```
-
-You should see:
-
-```
-✅ Server running successfully!
-🌐 API available at: http://localhost:3001
-📋 Health check: http://localhost:3001/health
-📁 Static files served from: /public
-```
-
-**To stop the server:** Press `Ctrl+C` (the server will gracefully shut down)
-
-### 5. Test the Server
-
-Open your browser or use curl:
-
-```bash
-curl http://localhost:3001/health
-```
-
-Should return:
-
-```json
-{
-  "status": "Server is running",
-  "timestamp": "2025-11-10T..."
-}
-```
-
-## API Endpoints
-
-### Health Check
-
-**GET** `/health`
-
-Check if the server is running.
-
-**Response:**
-
-```json
-{
-  "status": "Server is running",
-  "timestamp": "2025-11-10T12:00:00.000Z"
-}
-```
-
----
-
-### Get Contacts
-
-**GET** `/api/contacts`
-
-Fetch all contacts from HubSpot (limited to 50).
-
-**Response:**
-
-```json
-{
-  "results": [
-    {
-      "id": "12345",
-      "properties": {
-        "firstname": "Alex",
-        "lastname": "Rivera",
-        "email": "alex@example.com",
-        "phone": "555-0123",
-        "address": "123 Main St"
-      }
+```mermaid
+erDiagram
+    CONTACT ||--o{ DEAL : "has subscription"
+    CONTACT {
+        string firstname
+        string lastname
+        string email
+        string phone
+        string address
+        string lifecyclestage "Lead -> Customer"
     }
-  ]
-}
-```
-
----
-
-### Create Contact
-
-**POST** `/api/contacts`
-
-Create a new contact in HubSpot.
-
-**Request Body:**
-
-```json
-{
-  "properties": {
-    "firstname": "Alex",
-    "lastname": "Rivera",
-    "email": "alex@example.com",
-    "phone": "555-0123",
-    "address": "123 Main St"
-  }
-}
-```
-
-**Response:**
-
-```json
-{
-  "id": "12345",
-  "properties": {
-    "firstname": "Alex",
-    "lastname": "Rivera",
-    "email": "alex@example.com",
-    ...
-  }
-}
-```
-
----
-
-### Get All Deals
-
-**GET** `/api/deals`
-
-Fetch all deals from HubSpot (limited to 50).
-
-**Response:**
-
-```json
-{
-  "results": [
-    {
-      "id": "67890",
-      "properties": {
-        "dealname": "Breezy Premium - Annual",
-        "amount": "99",
-        "dealstage": "closedwon"
-      }
+    DEAL {
+        string dealname "Breezy Premium - Annual/Monthly"
+        currency amount
+        string dealstage "Checkout -> Active -> Churn"
+        date closedate
+        string pipeline "Breezy Subscriptions"
     }
-  ]
-}
 ```
 
----
+### Logical Design
+1.  **Contacts (Customers)**:
+    - Represents the individual homeowner.
+    - **Properties**: Standard fields + Custom properties like `hardware_id` or `thermostat_installation_date` could be added to track the physical device.
+    - **Why**: The person is the central entity. Hardware ownership is an attribute of the person (or could be a Custom Object "Device" in Enterprise tiers, but Contact Properties suffice for a simple POC).
 
-### Create Deal
+2.  **Deals (Subscriptions)**:
+    - Represents the recurring revenue "Breezy Premium" subscription.
+    - **Why**: Subscriptions have a monetary value, a start date, and a "stage" (Active, Past Due, Cancelled). Is it best modeled as a Deal to track revenue in standard HubSpot reports.
+    - **Pipeline**: A specific "Subscriptions" pipeline is recommended to separate these from B2B wholesale deals.
 
-**POST** `/api/deals`
+3.  **Custom Objects (Future Consideration)**:
+    - If a customer owns *many* devices (20+ for a commercial client), a "Device" custom object associated with the Contact would be better than simple properties.
 
-Create a new deal in HubSpot and associate it with a contact.
+## 💡 Design Decisions
 
-**Request Body:**
-
-```json
-{
-  "dealProperties": {
-    "dealname": "Breezy Premium - Annual Subscription",
-    "amount": "99",
-    "dealstage": "closedwon"
-  },
-  "contactId": "12345"
-}
-```
-
-**Response:**
-
-```json
-{
-  "id": "67890",
-  "properties": {
-    "dealname": "Breezy Premium - Annual Subscription",
-    "amount": "99",
-    "dealstage": "closedwon"
-  }
-}
-```
-
----
-
-### Get Deals for Contact
-
-**GET** `/api/contacts/:contactId/deals`
-
-Get all deals associated with a specific contact.
-
-**Example:**
-
-```
-GET /api/contacts/12345/deals
-```
-
-**Response:**
-
-```json
-{
-  "results": [
-    {
-      "id": "67890",
-      "properties": {
-        "dealname": "Breezy Premium - Annual",
-        "amount": "99",
-        "dealstage": "closedwon"
-      }
-    }
-  ]
-}
-```
-
-## Testing with cURL
-
-### Create a contact:
-
-```bash
-curl -X POST http://localhost:3001/api/contacts \
-  -H "Content-Type: application/json" \
-  -d '{
-    "properties": {
-      "firstname": "Test",
-      "lastname": "Customer",
-      "email": "test@breezy.com"
-    }
-  }'
-```
-
-### Get all contacts:
-
-```bash
-curl http://localhost:3001/api/contacts
-```
-
-### Create a deal:
-
-```bash
-curl -X POST http://localhost:3001/api/deals \
-  -H "Content-Type: application/json" \
-  -d '{
-    "dealProperties": {
-      "dealname": "Breezy Premium - Monthly",
-      "amount": "9.99",
-      "dealstage": "closedwon"
-    },
-    "contactId": "12345"
-  }'
-```
-
-## Common Deal Stages
-
-For the Breezy use case, you can use these standard HubSpot deal stages:
-
-- `appointmentscheduled` - Trial started
-- `qualifiedtobuy` - Active trial user
-- `closedwon` - Converted to paid subscription
-- `closedlost` - Trial ended without conversion
-
-## Error Handling
-
-All endpoints return errors in this format:
-
-```json
-{
-  "error": "Human-readable error message",
-  "details": "Technical details from HubSpot API"
-}
-```
-
-Common errors:
-
-- **401 Unauthorized**: Check your `HUBSPOT_ACCESS_TOKEN` in `.env`
-- **403 Forbidden**: Your private app may not have the required scopes
-- **404 Not Found**: Contact or deal ID doesn't exist
-- **500 Internal Server Error**: Check console logs for details
-
-## Project Structure
-
-```
-2026-SA-Tech-Assessment/
-├── server.js           # Main Express server
-├── package.json        # Dependencies and scripts
-├── .env.example        # Example environment variables
-├── .gitignore         # Git ignore rules
-└── README.md          # This file
-```
-
-## Your Task
-
-Build a frontend application that:
-
-1. Displays contacts from `GET /api/contacts`
-2. Creates contacts via `POST /api/contacts`
-3. Creates deals via `POST /api/deals`
-4. Shows deals for each contact via `GET /api/contacts/:contactId/deals`
-5. Incorporates an AI feature using OpenAI or Anthropic API
-
-You can build your frontend in the `/public` folder or in a separate directory.
-
-## Troubleshooting
-
-### Port 3001 Already in Use
-
-If you see an error like `EADDRINUSE: address already in use ::1:3001`:
-
-**On Mac/Linux:**
-
-```bash
-# Find the process using port 3001
-lsof -ti:3001
-
-# Kill the process
-kill -9 $(lsof -ti:3001)
-```
-
-**On Windows:**
-
-```bash
-# Find the process
-netstat -ano | findstr :3001
-
-# Kill it (replace PID with the number from above)
-taskkill /PID <PID> /F
-```
-
-**Note:** The updated `server.js` now includes graceful shutdown, so pressing `Ctrl+C` should properly close the port.
-
-### Other Common Issues
-
-1. **401 Unauthorized**: Check that your `.env` file has a valid `HUBSPOT_ACCESS_TOKEN`
-2. **403 Forbidden**: Your HubSpot Private App may not have the required scopes
-3. **404 Not Found**: Contact or deal ID doesn't exist in your HubSpot portal
-4. **Module not found**: Run `npm install` to install dependencies
-5. Check the console logs for detailed error messages
-6. Test endpoints with curl to isolate frontend vs backend issues
-
-## Features
-
-- **Graceful Shutdown**: Server properly closes connections when stopped (Ctrl+C)
-- **Hot Reloading**: Use `npm run dev` for automatic restart on file changes
-- **Static File Serving**: Files in `/public` are automatically served
-- **Port 3001**: Runs on localhost:3001 by default
-- **CORS Enabled**: All origins allowed (development only)
-- **Token Validation**: Server won't start without valid HubSpot token
-- **Comprehensive Error Handling**: Detailed error messages for debugging
-
-Good luck with your assessment!
+- **Tech Stack**: React (Vite) + Tailwind CSS. Chosen for speed of development and ability to create a high-fidelity "modern tech company" aesthetic.
+- **Backend Proxy**: The Express server acts as a secure proxy. Frontend never calls HubSpot or OpenAI directly, preventing CORS issues and credential leakage.
+- **Single Page App (SPA)**: Provides a smooth, "app-like" experience appropriate for an admin tool.
